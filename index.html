@@ -1492,10 +1492,9 @@ document.getElementById('login-form').addEventListener('submit', async function(
       loadDailyStats();
     }
 
-    if (typeof loadUsageHistory === 'function') 
-    
-      loadUsageHistory();
-    }
+   if (typeof loadUsageHistory === 'function') {
+    loadUsageHistory();
+}
 
   } catch (error) {
     message.textContent = error.message || 'Gagal menghubungi server.';
