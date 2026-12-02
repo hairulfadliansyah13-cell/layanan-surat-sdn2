@@ -228,7 +228,46 @@
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+  <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
+    <div class="text-center mb-8">
+      <div class="mx-auto mb-4 w-16 h-16 rounded-2xl bg-blue-900 text-white flex items-center justify-center text-2xl font-bold">
+        SDN 2
+      </div>
+      <h1 class="text-2xl font-bold text-slate-800">E-SURAT SEKOLAH</h1>
+      <p class="text-sm text-slate-500 mt-2">SDN 2 Barabai Timur</p>
+      <p class="text-sm text-slate-500">Silakan masuk untuk melanjutkan</p>
+    </div>
+
+    <form id="login-form" class="space-y-5">
+      <div>
+        <label class="block text-sm font-semibold mb-2">Username</label>
+        <input id="login-username" type="text" required autocomplete="username"
+          class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Masukkan username">
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-2">Password</label>
+        <input id="login-password" type="password" required autocomplete="current-password"
+          class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Masukkan password">
+      </div>
+
+      <p id="login-message" class="text-sm text-red-600"></p>
+
+      <button id="login-button" type="submit"
+        class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl py-3">
+        Masuk
+      </button>
+    </form>
+
+    <p class="text-center text-xs text-slate-400 mt-6">
+      Layanan Surat Digital SDN 2 Barabai Timur
+    </p>
+  </div>
+</div>
+  <div id="app-shell" class="app-shell hidden">
     <header class="canva-header no-print border-b-4 border-[#d39b32] bg-[#0b3558] text-white">
       <div class="mx-auto flex w-full max-w-[1540px] items-center justify-between gap-5 px-5 py-4 md:px-8">
         <div class="flex items-center gap-4">
@@ -1263,7 +1302,7 @@
         status.textContent = 'Menampilkan ' + history.length + ' catatan terbaru.';
       };
       script = document.createElement('script');
-      script.src = ANALYTICS_ENDPOINT + '?action=history&limit=50&callback=' + encodeURIComponent(callbackName);
+      script.src = ANALYTICS_ENDPOINT + '?action=history&limit=50&token=' + encodeURIComponent(sessionStorage.getItem(AUTH_SESSION_KEY) || '') + '&callback=' + encodeURIComponent(callbackName);
       script.onerror = () => {
         clearTimeout(timeout);
         delete window[callbackName];
@@ -1399,6 +1438,72 @@
       // Render Pertama kali
       updateFormVisibility();
     });
+    
   </script>
+<script>
+const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbwU19b1iv0rkoFzacY27PxCcdrSxboPV0F52pUtcuXKg6mF1zlt2wAgZFy4IzACPtijSA/exec';
+
+const AUTH_SESSION_KEY = 'esurat_session_token';
+
+document.getElementById('login-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const button = document.getElementById('login-button');
+  const message = document.getElementById('login-message');
+
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  button.disabled = true;
+  button.textContent = 'Memeriksa akun...';
+  message.textContent = '';
+
+  try {
+    const response = await fetch(AUTH_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'auth.login',
+        username: username,
+        password: password
+      })
+    });
+
+    const result = await response.json();
+
+    if (!result.ok || !result.token) {
+      throw new Error(result.message || 'Username atau password salah.');
+    }
+
+    sessionStorage.setItem(AUTH_SESSION_KEY, result.token);
+
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app-shell').classList.remove('hidden');
+
+    document.getElementById('login-password').value = '';
+
+    if (typeof loadGlobalAnalytics === 'function') {
+      loadGlobalAnalytics();
+    }
+
+    if (typeof loadDailyStats === 'function') {
+      loadDailyStats();
+    }
+
+    if (typeof loadUsageHistory === 'function') 
+    
+      loadUsageHistory();
+    }
+
+  } catch (error) {
+    message.textContent = error.message || 'Gagal menghubungi server.';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Masuk';
+  }
+});
+</script>
 </body>
 </html>
