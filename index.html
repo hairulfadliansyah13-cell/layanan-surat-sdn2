@@ -294,9 +294,23 @@
 
     <nav class="app-nav no-print" aria-label="Navigasi utama">
       <div class="app-nav-inner">
-        <a href="#dashboard" class="app-nav-link active"><i data-lucide="layout-dashboard"></i><span>Ringkasan</span></a>
-        <a href="#buat-surat" class="app-nav-link"><i data-lucide="file-plus-2"></i><span>Buat Surat</span></a>
-        <a href="#riwayat" class="app-nav-link"><i data-lucide="history"></i><span>Riwayat</span></a>
+       <a href="#dashboard" class="app-nav-link active"
+   data-menu="dashboard"
+   data-roles="ADMIN,OPERATOR,KEPALA_SEKOLAH,USER_UMUM">
+  <i data-lucide="layout-dashboard"></i><span>Ringkasan</span>
+</a>
+
+<a href="#buat-surat" class="app-nav-link"
+   data-menu="buat-surat"
+   data-roles="ADMIN,OPERATOR,KEPALA_SEKOLAH,USER_UMUM">
+  <i data-lucide="file-plus-2"></i><span>Buat Surat</span>
+</a>
+
+<a href="#riwayat" class="app-nav-link"
+   data-menu="riwayat"
+   data-roles="ADMIN,OPERATOR,KEPALA_SEKOLAH">
+  <i data-lucide="history"></i><span>Riwayat</span>
+</a>
       </div>
     </nav>
 
@@ -1502,6 +1516,20 @@ async function downloadPDF() {
 const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbwU19b1iv0rkoFzacY27PxCcdrSxboPV0F52pUtcuXKg6mF1zlt2wAgZFy4IzACPtijSA/exec';
 
 const AUTH_SESSION_KEY = 'esurat_session_token';
+  // Mengatur tampilan menu berdasarkan hak akses pengguna
+function applyRoleMenu(role) {
+    const userRole = String(role || '').toUpperCase();
+
+    document.querySelectorAll('.app-nav-link[data-roles]').forEach(menu => {
+        const allowedRoles = menu.dataset.roles
+            .split(',')
+            .map(item => item.trim().toUpperCase());
+
+        menu.style.display = allowedRoles.includes(userRole)
+            ? ''
+            : 'none';
+    });
+}
 
   document.getElementById('logout-button').addEventListener('click', async function () {
   const token = sessionStorage.getItem(AUTH_SESSION_KEY);
@@ -1564,7 +1592,7 @@ document.getElementById('login-form').addEventListener('submit', async function(
     }
 
     sessionStorage.setItem(AUTH_SESSION_KEY, result.token);
-
+applyRoleMenu(result.user.role);
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
 
@@ -1621,6 +1649,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const result = await response.json();
 
     if (result.ok === true) {
+       applyRoleMenu(result.user.role);
       loginScreen.classList.add('hidden');
       appShell.classList.remove('hidden');
 
