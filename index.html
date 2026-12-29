@@ -1590,5 +1590,65 @@ document.getElementById('login-form').addEventListener('submit', async function(
   }
 });
 </script>
+  
+<script>
+// Memulihkan sesi login ketika halaman dibuka ulang
+document.addEventListener('DOMContentLoaded', async function () {
+  const tokenKey = 'esurat_session_token';
+  const token = sessionStorage.getItem(tokenKey);
+
+  if (!token) return;
+
+  const loginScreen = document.getElementById('login-screen');
+  const appShell = document.getElementById('app-shell');
+  const loginMessage = document.getElementById('login-message');
+
+  try {
+    const response = await fetch(
+      'https://script.google.com/macros/s/AKfycbwU19b1iv0rkoFzacY27PxCcdrSxboPV0F52pUtcuXKg6mF1zlt2wAgZFy4IzACPtijSA/exec',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({
+          action: 'auth.me',
+          token: token
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (result.ok === true) {
+      loginScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+
+      document.getElementById('login-password').value = '';
+
+      if (typeof loadGlobalAnalytics === 'function') {
+        loadGlobalAnalytics();
+      }
+      if (typeof loadDailyStats === 'function') {
+        loadDailyStats();
+      }
+      if (typeof loadUsageHistory === 'function') {
+        loadUsageHistory();
+      }
+    } else {
+      sessionStorage.removeItem(tokenKey);
+      loginScreen.classList.remove('hidden');
+      appShell.classList.add('hidden');
+      loginMessage.textContent = 'Sesi berakhir. Silakan login kembali.';
+    }
+  } catch (error) {
+    console.error('Pemeriksaan sesi gagal:', error);
+    loginScreen.classList.remove('hidden');
+    appShell.classList.add('hidden');
+    loginMessage.textContent = 'Tidak dapat memeriksa sesi. Periksa koneksi internet.';
+  }
+});
+</script>
+
 </body>
 </html>
